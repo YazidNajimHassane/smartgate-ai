@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+data/
+datasets/
+plates/
+*.pt
+*.mp4
+.env
