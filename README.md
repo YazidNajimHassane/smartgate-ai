@@ -138,6 +138,7 @@ Usage instructions will be added when the code is runnable.
 ## 12. License
 
 MIT
+
 Note: this project depends on Ultralytics YOLO (AGPL-3.0). Check license compatibility before redistribution.
 ## Author
 
