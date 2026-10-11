@@ -66,9 +66,12 @@ smartgate-ai/
 ├── vision/        plate detection, OCR, text cleaning
 ├── db/            database schema and access
 ├── logic/         payments, alerts, matching rules
-├── app/           Flask server, templates, static files
-├── evaluation/    metrics, results, figures
+├── app/           dashboard (frontend)
+├── models/        trained weights (not in git)
 ├── notebooks/     training notebooks
+├── docs/          architecture and dataset notes
+├── tests/         unit tests
+├── evaluation/    metrics, results, figures
 └── README.md
 ```
 
@@ -83,7 +86,7 @@ smartgate-ai/
 
 - [x] Repository and project structure
 - [x] Detection dataset selected
-- [ ] YOLOv8 training and evaluation
+- [x] YOLOv8 training and evaluation
 - [ ] Best-frame selection
 - [ ] OCR, cleaning, voting
 - [ ] Database: entries, exits, payments
@@ -96,12 +99,16 @@ smartgate-ai/
 
 | Metric | Result |
 |---|---|
-| Detection precision / recall / mAP50 | TBD |
+| Detection precision / recall / mAP50 | 0.975 / 0.945 / 0.971 (validation split, 1 class) |
+| Inference speed (T4 GPU) | about 2.5 ms per image |
 | Full-plate OCR accuracy | TBD |
 | Character error rate | TBD |
 | Accuracy by condition (day / evening / angle) | TBD |
 | Processing time per frame | TBD |
 | False alerts on test scenarios | TBD |
+
+Note: the validation split contains near-duplicate images (augmented variants), so
+these scores are optimistic. Real-world performance is measured on own test videos.
 
 ## 9. Installation
 
@@ -126,11 +133,12 @@ Usage instructions will be added when the code is runnable.
 
 - Dataset: *license plate detection* by ayesha, Roboflow Universe, CC BY 4.0
 - Models and libraries: Ultralytics YOLOv8, OpenCV, EasyOCR / PaddleOCR, Flask
+- Ultralytics YOLO is licensed under AGPL-3.0
 
 ## 12. License
 
 MIT
-
+Note: this project depends on Ultralytics YOLO (AGPL-3.0). Check license compatibility before redistribution.
 ## Author
 
 Yazid Najim Hassane
