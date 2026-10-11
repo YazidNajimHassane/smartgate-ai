@@ -107,7 +107,7 @@ smartgate-ai/
 | Processing time per frame | TBD |
 | False alerts on test scenarios | TBD |
 
-Note: the validation split contains near-duplicate images (augmented variants), so
+**Note:** the validation split contains near-duplicate images (augmented variants), so
 these scores are optimistic. Real-world performance is measured on own test videos.
 
 ## 9. Installation
@@ -139,7 +139,7 @@ Usage instructions will be added when the code is runnable.
 
 MIT
 
-Note: this project depends on Ultralytics YOLO (AGPL-3.0). Check license compatibility before redistribution.
+**Note:** this project depends on Ultralytics YOLO (AGPL-3.0). Check license compatibility before redistribution.
 ## Author
 
 Yazid Najim Hassane
