@@ -224,3 +224,6 @@ plates/
 *.pt
 *.mp4
 .env
+
+# SmartGate AI
+*.db
