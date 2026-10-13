@@ -20,7 +20,7 @@ in `data/plates/`.
 |---|---|---|
 | train | 8,710 | training |
 | valid | 836 (878 plates) | validation during training |
-| test | TODO (count with `ls`) | final evaluation |
+| test | 432 | final evaluation |
 
 ## Label format
 
