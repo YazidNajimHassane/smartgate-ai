@@ -227,3 +227,6 @@ plates/
 
 # SmartGate AI
 *.db
+
+# keep the trained detector
+!models/plate_detector_v1.pt
