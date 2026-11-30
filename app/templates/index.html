@@ -18,11 +18,28 @@
   tr:last-child td { border-bottom: none; }
   .alert { color: #f87171; font-weight: 600; }
   .ok { color: #4ade80; }
+  .upload { background: #1e293b; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .upload input[type=file] { color: #e2e8f0; }
+  .upload select, .upload button { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+  .upload button { background: #0ea5e9; color: #fff; border: none; font-weight: 600; }
+  .upload button:hover { background: #0284c7; }
+  #uploadResult { margin-top: 12px; font-size: 13px; width: 100%; }
+  #uploadResult .ev { background: #0f172a; padding: 8px 12px; border-radius: 6px; margin-top: 6px; }
 </style>
 </head>
 <body>
 
 <h1>SmartGate AI — Live Dashboard</h1>
+
+<div class="upload">
+  <input type="file" id="videoFile" accept="video/*">
+  <select id="mode">
+    <option value="entry">Entrée</option>
+    <option value="exit">Sortie</option>
+  </select>
+  <button id="uploadBtn">Analyser la vidéo</button>
+  <div id="uploadResult"></div>
+</div>
 
 <div class="stats">
   <div class="card"><div class="label">Véhicules présents</div><div class="value" id="present">—</div></div>
@@ -63,6 +80,48 @@ async function refresh() {
     `<tr><td>${r.plate}</td><td>${r.entry_time}</td><td>${r.exit_time}</td></tr>`
   ).join('') || '<tr><td colspan="3">Aucun historique</td></tr>';
 }
+
+document.getElementById('uploadBtn').addEventListener('click', async () => {
+  const fileInput = document.getElementById('videoFile');
+  const mode = document.getElementById('mode').value;
+  const result = document.getElementById('uploadResult');
+
+  if (!fileInput.files.length) {
+    result.innerHTML = '<span class="alert">Choisis une vidéo.</span>';
+    return;
+  }
+
+  const form = new FormData();
+  form.append('video', fileInput.files[0]);
+  form.append('mode', mode);
+
+  result.innerHTML = 'Traitement en cours... (patienter)';
+  document.getElementById('uploadBtn').disabled = true;
+
+  try {
+    const res = await fetch('/api/upload-video', { method: 'POST', body: form });
+    const data = await res.json();
+    if (data.error) {
+      result.innerHTML = `<span class="alert">Erreur : ${data.error}</span>`;
+    } else if (data.count === 0) {
+      result.innerHTML = '<span class="alert">Aucune plaque détectée.</span>';
+    } else {
+      result.innerHTML = data.events.map(e => {
+        if (e.mode === 'entry') {
+          return `<div class="ev">✅ <b>${e.plate}</b> — entrée enregistrée (conf ${e.confidence})${e.flagged ? ' — <span class="alert">flagged</span>' : ''}</div>`;
+        } else {
+          return `<div class="ev">🚪 <b>${e.plate}</b> — sortie (paid: ${e.paid}, match: ${e.matched || 'NONE'})${e.flagged ? ' — <span class="alert">flagged</span>' : ''}</div>`;
+        }
+      }).join('');
+      refresh();
+    }
+  } catch (err) {
+    result.innerHTML = `<span class="alert">Erreur réseau : ${err}</span>`;
+  } finally {
+    document.getElementById('uploadBtn').disabled = false;
+  }
+});
+
 refresh();
 setInterval(refresh, 3000);
 </script>

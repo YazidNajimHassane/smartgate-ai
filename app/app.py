@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+import os
+import tempfile
 from datetime import datetime, timezone
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 from db.database import get_connection, init_db
+from logic.alerts import evaluate_entry, evaluate_exit
 from logic.matching import find_matching_passage, has_paid, is_flagged
+from vision.video_processor import process_video
 
 app = Flask(__name__)
+UPLOAD_DIR = "/tmp/smartgate_uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @app.route("/")
@@ -59,6 +65,76 @@ def api_stats():
         "open_alerts": open_alerts,
         "payments": paid,
     })
+
+
+@app.route("/api/upload-video", methods=["POST"])
+def api_upload_video():
+    if "video" not in request.files:
+        return jsonify({"error": "no file"}), 400
+
+    mode = request.form.get("mode", "entry")
+    if mode not in ("entry", "exit"):
+        return jsonify({"error": "mode must be entry or exit"}), 400
+
+    file = request.files["video"]
+    if file.filename == "":
+        return jsonify({"error": "empty filename"}), 400
+
+    ext = os.path.splitext(file.filename)[1] or ".mp4"
+    fd, path = tempfile.mkstemp(suffix=ext, dir=UPLOAD_DIR)
+    os.close(fd)
+    file.save(path)
+
+    try:
+        events = process_video(path, mode)
+    except Exception as e:
+        os.remove(path)
+        return jsonify({"error": str(e)}), 500
+
+    os.remove(path)
+
+    saved = []
+    for ev in events:
+        plate = ev["plate"]
+        conf = ev["confidence"]
+        flagged = is_flagged(plate)
+        now = datetime.now(timezone.utc).isoformat()
+
+        if mode == "entry":
+            with get_connection() as conn:
+                conn.execute(
+                    "INSERT INTO passages (plate, confidence, entry_time, camera_id) VALUES (?, ?, ?, ?)",
+                    (plate, conf, now, "cam_entrance"),
+                )
+            alert_id = evaluate_entry(plate, conf, flagged)
+            saved.append({
+                "plate": plate,
+                "mode": "entry",
+                "confidence": conf,
+                "flagged": flagged,
+                "alert_id": alert_id,
+            })
+        else:
+            match = find_matching_passage(plate)
+            paid = has_paid(plate)
+            with get_connection() as conn:
+                if match:
+                    conn.execute(
+                        "UPDATE passages SET exit_time = ? WHERE id = ?",
+                        (now, match["id"]),
+                    )
+            alert_id = evaluate_exit(plate, conf, match, flagged, paid)
+            saved.append({
+                "plate": plate,
+                "mode": "exit",
+                "confidence": conf,
+                "matched": match["plate"] if match else None,
+                "paid": paid,
+                "flagged": flagged,
+                "alert_id": alert_id,
+            })
+
+    return jsonify({"events": saved, "count": len(saved)})
 
 
 if __name__ == "__main__":
