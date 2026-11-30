@@ -230,3 +230,12 @@ plates/
 
 # keep the trained detector
 !models/plate_detector_v1.pt
+venv/
+__pycache__/
+*.pyc
+models/*.pt
+tempCodeRunnerFile.py
+check_classes.py
+essai.py
+evaluation/figures_chars/
+evaluation/figures_chars_ma/
