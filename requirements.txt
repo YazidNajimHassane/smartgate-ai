@@ -3,4 +3,4 @@ easyocr
 opencv-python
 flask
 pandas
-matplotlib
+matplotlibpytest
