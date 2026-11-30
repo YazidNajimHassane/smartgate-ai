@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>SmartGate AI — Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; }
+  h1 { font-size: 22px; margin-bottom: 16px; color: #38bdf8; }
+  .stats { display: flex; gap: 12px; margin-bottom: 24px; }
+  .card { background: #1e293b; border-radius: 10px; padding: 16px 20px; flex: 1; }
+  .card .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
+  .card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  h2 { font-size: 15px; margin: 20px 0 10px; color: #94a3b8; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 10px 14px; text-align: left; font-size: 14px; border-bottom: 1px solid #334155; }
+  th { background: #0f172a; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
+  tr:last-child td { border-bottom: none; }
+  .alert { color: #f87171; font-weight: 600; }
+  .ok { color: #4ade80; }
+</style>
+</head>
+<body>
+
+<h1>SmartGate AI — Live Dashboard</h1>
+
+<div class="stats">
+  <div class="card"><div class="label">Véhicules présents</div><div class="value" id="present">—</div></div>
+  <div class="card"><div class="label">Passages total</div><div class="value" id="total">—</div></div>
+  <div class="card"><div class="label">Alertes ouvertes</div><div class="value alert" id="alerts">—</div></div>
+  <div class="card"><div class="label">Paiements</div><div class="value ok" id="payments">—</div></div>
+</div>
+
+<h2>Véhicules présents</h2>
+<table id="vehicles"><thead><tr><th>Plaque</th><th>Entrée</th><th>Caméra</th></tr></thead><tbody></tbody></table>
+
+<h2>Alertes</h2>
+<table id="alertsTable"><thead><tr><th>Type</th><th>Plaque</th><th>Date</th><th>Statut</th></tr></thead><tbody></tbody></table>
+
+<h2>Historique</h2>
+<table id="history"><thead><tr><th>Plaque</th><th>Entrée</th><th>Sortie</th></tr></thead><tbody></tbody></table>
+
+<script>
+async function refresh() {
+  const s = await (await fetch('/api/stats')).json();
+  document.getElementById('present').textContent = s.present;
+  document.getElementById('total').textContent = s.total_passages;
+  document.getElementById('alerts').textContent = s.open_alerts;
+  document.getElementById('payments').textContent = s.payments;
+
+  const v = await (await fetch('/api/vehicles')).json();
+  document.querySelector('#vehicles tbody').innerHTML = v.map(r =>
+    `<tr><td>${r.plate}</td><td>${r.entry_time}</td><td>${r.camera_id || '-'}</td></tr>`
+  ).join('') || '<tr><td colspan="3">Aucun véhicule</td></tr>';
+
+  const a = await (await fetch('/api/alerts')).json();
+  document.querySelector('#alertsTable tbody').innerHTML = a.map(r =>
+    `<tr><td class="alert">${r.alert_type}</td><td>${r.plate || '-'}</td><td>${r.created_at}</td><td>${r.status}</td></tr>`
+  ).join('') || '<tr><td colspan="4">Aucune alerte</td></tr>';
+
+  const h = await (await fetch('/api/history')).json();
+  document.querySelector('#history tbody').innerHTML = h.map(r =>
+    `<tr><td>${r.plate}</td><td>${r.entry_time}</td><td>${r.exit_time}</td></tr>`
+  ).join('') || '<tr><td colspan="3">Aucun historique</td></tr>';
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
