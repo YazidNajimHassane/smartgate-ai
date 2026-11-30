@@ -239,3 +239,4 @@ check_classes.py
 essai.py
 evaluation/figures_chars/
 evaluation/figures_chars_ma/
+models/big_test.py
