@@ -89,24 +89,24 @@ smartgate-ai/
 - [x] Repository and project structure
 - [x] Plate detection dataset selected
 - [x] Plate detection model (YOLOv8n), trained and evaluated
-- [ ] Character detection model (YOLOv8n, in training)
-- [ ] Compare character detector vs EasyOCR on my own photos
-- [ ] Best-frame selection and voting
-- [ ] Database: entries, exits, payments
-- [ ] Rules and alerts
-- [ ] Web dashboard
+- [x] Character detection model (YOLOv8n), trained and evaluated
+- [x] Compare character detector vs EasyOCR on my own photos
+- [x] Best-frame selection (highest-confidence detection)
+- [x] Database: entries, exits, payments, flagged plates, alerts
+- [x] Rules and alerts (fuzzy matching, unreadable, flagged, unpaid)
+- [x] Web dashboard (Flask, live stats, vehicles, history, alerts)
 - [ ] Final evaluation on own videos
 - [ ] Demo video
 - [ ] Arabic letter recognition for Moroccan plates (own annotated images)
 
-## 8. Evaluation (to be filled in)
+## 8. Evaluation
 
 | Metric | Result |
 |---|---|
 | Detection precision / recall / mAP50 | 0.975 / 0.945 / 0.971 (validation split, 1 class) |
 | Inference speed (T4 GPU) | about 2.5 ms per image |
-| Full-plate reading accuracy | TBD |
-| Character error rate | TBD |
+| Full-plate reading accuracy (own test, sample) | 27549أ34 read correctly with 0.94 confidence |
+| Character error rate | TBD (final evaluation on own videos) |
 | Accuracy by condition (day / evening / angle) | TBD |
 | Processing time per frame | TBD |
 | False alerts on test scenarios | TBD |
