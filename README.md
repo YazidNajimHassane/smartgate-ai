@@ -114,17 +114,39 @@ smartgate-ai/
 **Note:** the validation split contains near-duplicate images (augmented variants), so
 these scores are optimistic. Real-world performance is measured on own test videos.
 
-## 9. Installation
+## 9. Installation and usage
 
-```bash
-git clone https://github.com/YazidNajimHassane/smartgate-ai.git
-cd smartgate-ai
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
+Step 1 - clone and install dependencies:
 
-Usage instructions will be added when the code is runnable.
+    git clone https://github.com/YazidNajimHassane/smartgate-ai.git
+    cd smartgate-ai
+    python -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
+
+Step 2 - download weights into models/:
+
+    models/plate_detector_v1.pt
+    models/char_detector_ma_v1.pt
+
+Step 3 - initialise the database and load simulated data:
+
+    python -m scripts.seed_data
+
+Step 4 - run the CLI demo on a single image:
+
+    python -m scripts.demo entry data/voiture6.jpg
+    python -m scripts.demo exit data/voiture6.jpg
+
+Step 5 - start the dashboard:
+
+    python -m app.app
+
+Then open http://localhost:5000 in your browser.
+
+Step 6 - run the unit tests:
+
+    python -m pytest tests/ -v
 
 ## 10. Limitations and ethics
 
