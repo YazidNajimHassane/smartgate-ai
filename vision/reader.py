@@ -40,17 +40,10 @@ class PlateReader:
         return chars
 
     def _group_by_lines(self, chars, plate_height):
-        """Groupe les caractères par lignes (Gère les plaques 1 ou 2 lignes)"""
-        if not chars:
-            return []
-        
-        # On trie d'abord par Y
+        if not chars: return []
         chars.sort(key=lambda c: c["y_center"])
-        
         lines = []
         current_line = [chars[0]]
-        
-        # On définit un seuil : si la différence de Y est > 30% de la hauteur de la plaque, c'est une nouvelle ligne
         y_threshold = plate_height * 0.3
         
         for c in chars[1:]:
@@ -61,10 +54,8 @@ class PlateReader:
                 current_line.append(c)
         lines.append(current_line)
         
-        # Maintenant on trie chaque ligne par X (gauche à droite)
         for line in lines:
             line.sort(key=lambda c: c["x_center"])
-            
         return lines
 
     def _score(self, chars):
@@ -73,8 +64,10 @@ class PlateReader:
         text = "".join(c["char"] for c in chars)
         mean_conf = sum(c["conf"] for c in chars) / len(chars)
         invalid = sum(1 for c in chars if c["char"] in INVALID_CHARS)
-        penalty = 1.0 - (invalid / len(chars))
-        return mean_conf * penalty, text, mean_conf
+        penalty = 1.0 - (invalid / len(chars)) if len(chars) > 0 else 0.0
+        has_letters = any(c["char"].isalpha() for c in chars)
+        letter_bonus = 1.2 if has_letters else 0.7
+        return mean_conf * penalty * letter_bonus, text, mean_conf
 
     def read(self, plate_img: np.ndarray) -> tuple[str, float, dict]:
         h, w = plate_img.shape[:2]
@@ -83,26 +76,27 @@ class PlateReader:
 
         scale = TARGET_WIDTH / w
         resized = cv2.resize(plate_img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-        # On recalcule la hauteur redimensionnée
         new_h = resized.shape[0]
 
         chars_ma = self._detect_chars(self.model_ma, resized, MA_IGNORED, MA_MAP, new_h)
         chars_eu = self._detect_chars(self.model_eu, resized, EU_IGNORED, {}, new_h)
 
-        # Groupement par lignes
         lines_ma = self._group_by_lines(chars_ma, new_h)
         lines_eu = self._group_by_lines(chars_eu, new_h)
 
-        # Aplatir les listes pour le scoring
         flat_ma = [c for line in lines_ma for c in line]
         flat_eu = [c for line in lines_eu for c in line]
 
         score_ma, text_ma, conf_ma = self._score(flat_ma)
         score_eu, text_eu, conf_eu = self._score(flat_eu)
 
-        # Reconstruire le texte ligne par ligne (ex: haut puis bas)
         text_ma = "".join(c["char"] for line in lines_ma for c in line)
         text_eu = "".join(c["char"] for line in lines_eu for c in line)
+
+        if text_ma and len(text_ma) > 5 and text_ma.count("I") > 1: 
+            text_ma = text_ma.replace("I", "")
+        if text_eu and len(text_eu) > 5 and text_eu.count("I") > 1: 
+            text_eu = text_eu.replace("I", "")
 
         details = {
             "ma": {"text": text_ma, "score": round(score_ma, 3), "conf": round(conf_ma, 3)},
