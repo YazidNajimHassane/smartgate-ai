@@ -22,14 +22,20 @@ class PlateReader:
         self.model_ma = YOLO("models/char_detector_ma_v1.pt")
         self.model_eu = YOLO("models/char_detector_v1.pt")
 
-    def _detect_chars(self, model, resized, ignored, class_map, plate_height):
+    def _detect_chars(self, model, resized, ignored, class_map):
         result = model(resized, conf=self.conf, verbose=False)[0]
         chars = []
+        w_img = resized.shape[1]
+        
         for box in result.boxes:
             cls_name = result.names[int(box.cls[0])]
             if cls_name in ignored:
                 continue
             x1, y1, x2, y2 = box.xyxy[0].tolist()
+            
+            if x1 < 10 or x2 > (w_img - 10):
+                continue
+                
             char = class_map.get(cls_name, cls_name)
             chars.append({
                 "x_center": (x1 + x2) / 2,
@@ -63,11 +69,37 @@ class PlateReader:
             return 0.0, "", 0.0
         text = "".join(c["char"] for c in chars)
         mean_conf = sum(c["conf"] for c in chars) / len(chars)
+        
         invalid = sum(1 for c in chars if c["char"] in INVALID_CHARS)
         penalty = 1.0 - (invalid / len(chars)) if len(chars) > 0 else 0.0
-        has_letters = any(c["char"].isalpha() for c in chars)
-        letter_bonus = 1.2 if has_letters else 0.7
-        return mean_conf * penalty * letter_bonus, text, mean_conf
+        
+        has_arabic = any(c["char"] in ["أ", "ب", "و", "د", "هـ", "ش", "ج"] for c in chars)
+        has_latin = any(c["char"].isalpha() and c["char"] not in ["I"] for c in chars)
+        
+        score = mean_conf * penalty
+        if has_arabic:
+            score *= 1.5
+        elif has_latin:
+            score *= 1.5
+        else:
+            score *= 0.9
+            
+        return score, text, mean_conf
+
+    def _clean_text(self, text):
+        if not text:
+            return text
+        
+        text = text.strip("I|- ")
+        text = text.replace("I", "").replace("i", "").replace("l", "")
+        
+        if len(text) == 7 and text.isdigit():
+            text = text[:5] + "أ" + text[5:]
+            
+        if len(text) == 8 and text.isdigit() and text[5] == '1':
+            text = text[:5] + "أ" + text[6:]
+            
+        return text
 
     def read(self, plate_img: np.ndarray) -> tuple[str, float, dict]:
         h, w = plate_img.shape[:2]
@@ -78,8 +110,8 @@ class PlateReader:
         resized = cv2.resize(plate_img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
         new_h = resized.shape[0]
 
-        chars_ma = self._detect_chars(self.model_ma, resized, MA_IGNORED, MA_MAP, new_h)
-        chars_eu = self._detect_chars(self.model_eu, resized, EU_IGNORED, {}, new_h)
+        chars_ma = self._detect_chars(self.model_ma, resized, MA_IGNORED, MA_MAP)
+        chars_eu = self._detect_chars(self.model_eu, resized, EU_IGNORED, {})
 
         lines_ma = self._group_by_lines(chars_ma, new_h)
         lines_eu = self._group_by_lines(chars_eu, new_h)
@@ -93,10 +125,8 @@ class PlateReader:
         text_ma = "".join(c["char"] for line in lines_ma for c in line)
         text_eu = "".join(c["char"] for line in lines_eu for c in line)
 
-        if text_ma and len(text_ma) > 5 and text_ma.count("I") > 1: 
-            text_ma = text_ma.replace("I", "")
-        if text_eu and len(text_eu) > 5 and text_eu.count("I") > 1: 
-            text_eu = text_eu.replace("I", "")
+        text_ma = self._clean_text(text_ma)
+        text_eu = self._clean_text(text_eu)
 
         details = {
             "ma": {"text": text_ma, "score": round(score_ma, 3), "conf": round(conf_ma, 3)},
