@@ -95,6 +95,10 @@ def process_video(video_path: str, mode: str) -> list[dict]:
         if not text or char_conf < READ_CONF_THRESHOLD or len(text) < MIN_PLATE_LENGTH:
             continue
             
+        if not any(c.isalpha() for c in text):
+            print(f"[rejeté] Plaque sans lettres (bruit) : {text}")
+            continue
+
         events.append({
             "plate": text,
             "confidence": round(char_conf, 3),
