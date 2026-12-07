@@ -1,129 +1,161 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<title>SmartGate AI — Dashboard</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; }
-  h1 { font-size: 22px; margin-bottom: 16px; color: #38bdf8; }
-  .stats { display: flex; gap: 12px; margin-bottom: 24px; }
-  .card { background: #1e293b; border-radius: 10px; padding: 16px 20px; flex: 1; }
-  .card .label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
-  .card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
-  h2 { font-size: 15px; margin: 20px 0 10px; color: #94a3b8; text-transform: uppercase; }
-  table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; }
-  th, td { padding: 10px 14px; text-align: left; font-size: 14px; border-bottom: 1px solid #334155; }
-  th { background: #0f172a; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
-  tr:last-child td { border-bottom: none; }
-  .alert { color: #f87171; font-weight: 600; }
-  .ok { color: #4ade80; }
-  .upload { background: #1e293b; border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .upload input[type=file] { color: #e2e8f0; }
-  .upload select, .upload button { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
-  .upload button { background: #0ea5e9; color: #fff; border: none; font-weight: 600; }
-  .upload button:hover { background: #0284c7; }
-  #uploadResult { margin-top: 12px; font-size: 13px; width: 100%; }
-  #uploadResult .ev { background: #0f172a; padding: 8px 12px; border-radius: 6px; margin-top: 6px; }
-</style>
+    <meta charset="UTF-8">
+    <title>SmartGate AI - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --primary: #3b82f6; --success: #10b981; --danger: #ef4444; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: #f8fafc; padding: 2rem; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        
+        .grid-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); }
+        .card-label { font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+        .card-value { font-size: 2rem; font-weight: 700; margin-top: 0.5rem; }
+        
+        .upload-zone { background: var(--card); padding: 2rem; border-radius: 12px; border: 2px dashed var(--border); text-align: center; margin-bottom: 2rem; transition: 0.3s; }
+        .upload-zone:hover { border-color: var(--primary); }
+        .upload-zone input[type="file"] { display: none; }
+        .upload-btn { background: var(--primary); color: white; padding: 10px 24px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: 0.2s; }
+        .upload-btn:hover { background: #2563eb; }
+        .upload-btn:disabled { background: #475569; cursor: not-allowed; }
+        select { padding: 10px; border-radius: 8px; background: var(--bg); color: white; border: 1px solid var(--border); margin-left: 10px; }
+        
+        .tables-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .table-container { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+        .table-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); font-weight: 600; background: #0f172a; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem 1.5rem; text-align: left; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+        th { color: #94a3b8; font-weight: 500; }
+        tr:last-child td { border-bottom: none; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-ok { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .badge-alert { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .badge-winner { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
+        
+        #loader { display: none; margin-top: 1rem; color: var(--primary); font-weight: 600; }
+        .results-list { margin-top: 1rem; text-align: left; display: inline-block; }
+    </style>
 </head>
 <body>
+<div class="container">
+    <h1>🚦 SmartGate AI — Contrôle d'Accès</h1>
 
-<h1>SmartGate AI — Live Dashboard</h1>
+    <div class="grid-stats">
+        <div class="card"><div class="card-label">Véhicules garés</div><div class="card-value" id="stat-present">-</div></div>
+        <div class="card"><div class="card-label">Passages totaux</div><div class="card-value" id="stat-total">-</div></div>
+        <div class="card"><div class="card-label">Alertes</div><div class="card-value" style="color: var(--danger)" id="stat-alerts">-</div></div>
+        <div class="card"><div class="card-label">Paiements</div><div class="card-value" style="color: var(--success)" id="stat-paid">-</div></div>
+    </div>
 
-<div class="upload">
-  <input type="file" id="videoFile" accept="video/*">
-  <select id="mode">
-    <option value="entry">Entrée</option>
-    <option value="exit">Sortie</option>
-  </select>
-  <button id="uploadBtn">Analyser la vidéo</button>
-  <div id="uploadResult"></div>
+    <div class="upload-zone">
+        <h3>Analyser une vidéo</h3>
+        <p style="color: #94a3b8; font-size: 0.9rem; margin-top: 5px;">Glissez une vidéo ou cliquez pour sélectionner</p>
+        <input type="file" id="videoFile" accept="video/*">
+        <label for="videoFile" class="upload-btn" style="display: inline-block;">Choisir une vidéo</label>
+        <span id="fileName" style="margin-left: 10px; color: #94a3b8;"></span>
+        <br>
+        <select id="mode">
+            <option value="entry">🚗 Entrée</option>
+            <option value="exit">🚪 Sortie</option>
+        </select>
+        <button id="uploadBtn" class="upload-btn" style="margin-left: 10px;">Lancer l'analyse</button>
+        <div id="loader">⏳ Traitement de la vidéo en cours (cela peut prendre 30s)...</div>
+        <div id="results" class="results-list"></div>
+    </div>
+
+    <div class="tables-grid">
+        <div class="table-container">
+            <div class="table-header">🚗 Véhicules Présents</div>
+            <table id="vehicles"><thead><tr><th>Plaque</th><th>Heure d'entrée</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="table-container">
+            <div class="table-header">🚪 Historique des sorties</div>
+            <table id="history"><thead><tr><th>Plaque</th><th>Entrée</th><th>Sortie</th></tr></thead><tbody></tbody></table>
+        </div>
+    </div>
+    
+    <div class="table-container" style="margin-top: 1.5rem;">
+        <div class="table-header">⚠️ Alertes de Sécurité</div>
+        <table id="alertsTable"><thead><tr><th>Type</th><th>Plaque</th><th>Date</th></tr></thead><tbody></tbody></table>
+    </div>
 </div>
-
-<div class="stats">
-  <div class="card"><div class="label">Véhicules présents</div><div class="value" id="present">—</div></div>
-  <div class="card"><div class="label">Passages total</div><div class="value" id="total">—</div></div>
-  <div class="card"><div class="label">Alertes ouvertes</div><div class="value alert" id="alerts">—</div></div>
-  <div class="card"><div class="label">Paiements</div><div class="value ok" id="payments">—</div></div>
-</div>
-
-<h2>Véhicules présents</h2>
-<table id="vehicles"><thead><tr><th>Plaque</th><th>Entrée</th><th>Caméra</th></tr></thead><tbody></tbody></table>
-
-<h2>Alertes</h2>
-<table id="alertsTable"><thead><tr><th>Type</th><th>Plaque</th><th>Date</th><th>Statut</th></tr></thead><tbody></tbody></table>
-
-<h2>Historique</h2>
-<table id="history"><thead><tr><th>Plaque</th><th>Entrée</th><th>Sortie</th></tr></thead><tbody></tbody></table>
 
 <script>
-async function refresh() {
-  const s = await (await fetch('/api/stats')).json();
-  document.getElementById('present').textContent = s.present;
-  document.getElementById('total').textContent = s.total_passages;
-  document.getElementById('alerts').textContent = s.open_alerts;
-  document.getElementById('payments').textContent = s.payments;
+    document.getElementById('videoFile').addEventListener('change', function(e) {
+        document.getElementById('fileName').textContent = e.target.files[0] ? e.target.files[0].name : '';
+    });
 
-  const v = await (await fetch('/api/vehicles')).json();
-  document.querySelector('#vehicles tbody').innerHTML = v.map(r =>
-    `<tr><td>${r.plate}</td><td>${r.entry_time}</td><td>${r.camera_id || '-'}</td></tr>`
-  ).join('') || '<tr><td colspan="3">Aucun véhicule</td></tr>';
+    async function refreshData() {
+        const [stats, vehicles, history, alerts] = await Promise.all([
+            fetch('/api/stats').then(r => r.json()),
+            fetch('/api/vehicles').then(r => r.json()),
+            fetch('/api/history').then(r => r.json()),
+            fetch('/api/alerts').then(r => r.json())
+        ]);
 
-  const a = await (await fetch('/api/alerts')).json();
-  document.querySelector('#alertsTable tbody').innerHTML = a.map(r =>
-    `<tr><td class="alert">${r.alert_type}</td><td>${r.plate || '-'}</td><td>${r.created_at}</td><td>${r.status}</td></tr>`
-  ).join('') || '<tr><td colspan="4">Aucune alerte</td></tr>';
+        document.getElementById('stat-present').textContent = stats.present;
+        document.getElementById('stat-total').textContent = stats.total;
+        document.getElementById('stat-alerts').textContent = stats.alerts;
+        document.getElementById('stat-paid').textContent = stats.paid;
 
-  const h = await (await fetch('/api/history')).json();
-  document.querySelector('#history tbody').innerHTML = h.map(r =>
-    `<tr><td>${r.plate}</td><td>${r.entry_time}</td><td>${r.exit_time}</td></tr>`
-  ).join('') || '<tr><td colspan="3">Aucun historique</td></tr>';
-}
+        document.querySelector('#vehicles tbody').innerHTML = vehicles.map(v => 
+            `<tr><td><strong>${v.plate}</strong></td><td>${v.entry_time.substring(11,19)}</td></tr>`
+        ).join('') || '<tr><td colspan="2" style="color:#94a3b8">Aucun véhicule</td></tr>';
 
-document.getElementById('uploadBtn').addEventListener('click', async () => {
-  const fileInput = document.getElementById('videoFile');
-  const mode = document.getElementById('mode').value;
-  const result = document.getElementById('uploadResult');
+        document.querySelector('#history tbody').innerHTML = history.map(h => 
+            `<tr><td>${h.plate}</td><td>${h.entry_time.substring(11,19)}</td><td>${h.exit_time.substring(11,19)}</td></tr>`
+        ).join('') || '<tr><td colspan="3" style="color:#94a3b8">Aucun historique</td></tr>';
 
-  if (!fileInput.files.length) {
-    result.innerHTML = '<span class="alert">Choisis une vidéo.</span>';
-    return;
-  }
-
-  const form = new FormData();
-  form.append('video', fileInput.files[0]);
-  form.append('mode', mode);
-
-  result.innerHTML = 'Traitement en cours... (patienter)';
-  document.getElementById('uploadBtn').disabled = true;
-
-  try {
-    const res = await fetch('/api/upload-video', { method: 'POST', body: form });
-    const data = await res.json();
-    if (data.error) {
-      result.innerHTML = `<span class="alert">Erreur : ${data.error}</span>`;
-    } else if (data.count === 0) {
-      result.innerHTML = '<span class="alert">Aucune plaque détectée.</span>';
-    } else {
-      result.innerHTML = data.events.map(e => {
-        if (e.mode === 'entry') {
-          return `<div class="ev">✅ <b>${e.plate}</b> — entrée enregistrée (conf ${e.confidence})${e.flagged ? ' — <span class="alert">flagged</span>' : ''}</div>`;
-        } else {
-          return `<div class="ev">🚪 <b>${e.plate}</b> — sortie (paid: ${e.paid}, match: ${e.matched || 'NONE'})${e.flagged ? ' — <span class="alert">flagged</span>' : ''}</div>`;
-        }
-      }).join('');
-      refresh();
+        document.querySelector('#alertsTable tbody').innerHTML = alerts.map(a => 
+            `<tr><td><span class="badge badge-alert">${a.alert_type}</span></td><td>${a.plate || '-'}</td><td>${a.created_at.substring(11,19)}</td></tr>`
+        ).join('') || '<tr><td colspan="3" style="color:#94a3b8">Aucune alerte</td></tr>';
     }
-  } catch (err) {
-    result.innerHTML = `<span class="alert">Erreur réseau : ${err}</span>`;
-  } finally {
-    document.getElementById('uploadBtn').disabled = false;
-  }
-});
 
-refresh();
-setInterval(refresh, 3000);
+    document.getElementById('uploadBtn').addEventListener('click', async () => {
+        const file = document.getElementById('videoFile').files[0];
+        if (!file) return alert('Veuillez choisir une vidéo.');
+
+        const form = new FormData();
+        form.append('video', file);
+        form.append('mode', document.getElementById('mode').value);
+
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('uploadBtn').disabled = true;
+        document.getElementById('results').innerHTML = '';
+
+        try {
+            const res = await fetch('/api/upload-video', { method: 'POST', body: form });
+            const data = await res.json();
+            
+            if (data.error) {
+                document.getElementById('results').innerHTML = `<div class="badge badge-alert">Erreur : ${data.error}</div>`;
+            } else if (data.count === 0) {
+                document.getElementById('results').innerHTML = `<div class="badge badge-alert">Aucune plaque valide détectée.</div>`;
+            } else {
+                document.getElementById('results').innerHTML = data.events.map(e => 
+                    `<div style="margin-top:10px; padding:10px; background:var(--bg); border-radius:8px; border-left: 3px solid var(--success)">
+                        <strong>${e.plate}</strong> - ${e.status} 
+                        <span class="badge badge-winner" style="margin-left:10px">Confiance: ${e.conf}</span>
+                        ${e.flagged ? '<span class="badge badge-alert" style="margin-left:5px">FLAGGED</span>' : ''}
+                    </div>`
+                ).join('');
+                refreshData();
+            }
+        } catch (err) {
+            document.getElementById('results').innerHTML = `<div class="badge badge-alert">Erreur réseau.</div>`;
+        } finally {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('uploadBtn').disabled = false;
+        }
+    });
+
+    refreshData();
+    setInterval(refreshData, 5000);
 </script>
 </body>
 </html>
