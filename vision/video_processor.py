@@ -5,9 +5,9 @@ from vision.reader import PlateReader
 
 FRAME_SKIP = 3
 MIN_PLATE_AREA = 1500
-MAX_FRAMES_WITHOUT_DETECTION = 35
+MAX_FRAMES_WITHOUT_DETECTION = 30 
 READ_CONF_THRESHOLD = 0.50
-MIN_PLATE_LENGTH = 4
+MIN_PLATE_LENGTH = 5
 IOU_THRESHOLD = 0.2
 MAX_ACTIVE_VEHICLES = 5
 
@@ -93,10 +93,6 @@ def process_video(video_path: str, mode: str) -> list[dict]:
     for veh in finished:
         text, char_conf, details = reader.read(veh["crop"])
         if not text or char_conf < READ_CONF_THRESHOLD or len(text) < MIN_PLATE_LENGTH:
-            continue
-            
-        if not any(c.isalpha() for c in text):
-            print(f"[rejeté] Plaque sans lettres (bruit) : {text}")
             continue
 
         events.append({
