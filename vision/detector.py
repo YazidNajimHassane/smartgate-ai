@@ -18,6 +18,19 @@ class PlateDetector:
 
         best = max(result.boxes, key=lambda b: float(b.conf[0]))
         x1, y1, x2, y2 = map(int, best.xyxy[0])
+        
+        # On calcule 10% de la largeur et hauteur de la plaque pour l'agrandir
+        w_box = x2 - x1
+        h_box = y2 - y1
+        pad_x = int(w_box * 0.10)
+        pad_y = int(h_box * 0.15)
+
+        h, w = image.shape[:2]
+        x1 = max(0, x1 - pad_x)
+        y1 = max(0, y1 - pad_y)
+        x2 = min(w, x2 + pad_x)
+        y2 = min(h, y2 + pad_y)
+
         crop = image[y1:y2, x1:x2]
         return crop, float(best.conf[0]), result
 
