@@ -94,7 +94,7 @@ def process_video(video_path: str, mode: str) -> list[dict]:
         text, char_conf, details = reader.read(veh["crop"])
         if not text or char_conf < READ_CONF_THRESHOLD or len(text) < MIN_PLATE_LENGTH:
             continue
-
+        print(f"[reader] {text} | winner={details.get('winner', '?')} | consensus={details.get('consensus', False)} | ma={details.get('ma')} | eu={details.get('eu')}")
         events.append({
             "plate": text,
             "confidence": round(char_conf, 3),
